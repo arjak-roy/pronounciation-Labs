@@ -4,12 +4,24 @@
     "neutral": {
       "duration": 250,
       "nodes": {
-        "leftEye": { "scaleY": 1.0 },
-        "rightEye": { "scaleY": 1.0 },
-        "leftEyebrow": { "y": 0 },
-        "rightEyebrow": { "y": 0 },
-        "leftBlush": { "alpha": 0.0 },
-        "rightBlush": { "alpha": 0.0 }
+        "leftEye": {
+          "scaleY": 1
+        },
+        "rightEye": {
+          "scaleY": 1
+        },
+        "leftEyebrow": {
+          "y": 0
+        },
+        "rightEyebrow": {
+          "y": 0
+        },
+        "leftBlush": {
+          "alpha": 0
+        },
+        "rightBlush": {
+          "alpha": 0
+        }
       },
       "sprites": {
         "leftEye": "assets/eye-left.png",
@@ -22,12 +34,24 @@
     "happy": {
       "duration": 250,
       "nodes": {
-        "leftEye": { "scaleY": 1.0 },
-        "rightEye": { "scaleY": 1.0 },
-        "leftEyebrow": { "y": -10 },
-        "rightEyebrow": { "y": -10 },
-        "leftBlush": { "alpha": 0.8 },
-        "rightBlush": { "alpha": 0.8 }
+        "leftEye": {
+          "scaleY": 1
+        },
+        "rightEye": {
+          "scaleY": 1
+        },
+        "leftEyebrow": {
+          "y": -10
+        },
+        "rightEyebrow": {
+          "y": -10
+        },
+        "leftBlush": {
+          "alpha": 0.8
+        },
+        "rightBlush": {
+          "alpha": 0.8
+        }
       },
       "sprites": {
         "leftEye": "assets/eye-left-squint.png",
@@ -40,8 +64,12 @@
     "sad": {
       "duration": 300,
       "nodes": {
-        "leftEyebrow": { "y": 10 },
-        "rightEyebrow": { "y": 10 }
+        "leftEyebrow": {
+          "y": 10
+        },
+        "rightEyebrow": {
+          "y": 10
+        }
       },
       "sprites": {
         "leftEye": "assets/eye-left.png",
@@ -54,10 +82,20 @@
     "surprised": {
       "duration": 150,
       "nodes": {
-        "leftEye": { "scaleY": 1.1, "scaleX": 1.1 },
-        "rightEye": { "scaleY": 1.1, "scaleX": 1.1 },
-        "leftEyebrow": { "y": -20 },
-        "rightEyebrow": { "y": -20 }
+        "leftEye": {
+          "scaleY": 1.1,
+          "scaleX": 1.1
+        },
+        "rightEye": {
+          "scaleY": 1.1,
+          "scaleX": 1.1
+        },
+        "leftEyebrow": {
+          "y": -20
+        },
+        "rightEyebrow": {
+          "y": -20
+        }
       },
       "sprites": {
         "leftEye": "assets/eye-left.png",
@@ -70,8 +108,12 @@
     "confused": {
       "duration": 200,
       "nodes": {
-        "leftEyebrow": { "y": 10 },
-        "rightEyebrow": { "y": -10 }
+        "leftEyebrow": {
+          "y": 10
+        },
+        "rightEyebrow": {
+          "y": -10
+        }
       },
       "sprites": {
         "leftEye": "assets/eye-left.png",
@@ -84,8 +126,12 @@
     "concerned": {
       "duration": 250,
       "nodes": {
-        "leftEyebrow": { "y": 5 },
-        "rightEyebrow": { "y": 5 }
+        "leftEyebrow": {
+          "y": 5
+        },
+        "rightEyebrow": {
+          "y": 5
+        }
       },
       "sprites": {
         "leftEye": "assets/eye-left.png",
@@ -93,6 +139,86 @@
         "leftEyebrow": "assets/eyebrow-left-concerned.png",
         "rightEyebrow": "assets/eyebrow-right-concerned.png",
         "mouth": "assets/mouth-neutral.png"
+      }
+    },
+    "viseme_mbp": {
+      "duration": 120,
+      "nodes": {},
+      "sprites": {
+        "mouth": "assets/mouth-mbp.png"
+      }
+    },
+    "viseme_aa": {
+      "duration": 150,
+      "nodes": {
+        "mouth": {
+          "y": 4
+        }
+      },
+      "sprites": {
+        "mouth": "assets/mouth-open.png"
+      }
+    },
+    "viseme_eh": {
+      "duration": 150,
+      "nodes": {
+        "mouth": {
+          "y": 2
+        }
+      },
+      "sprites": {
+        "mouth": "assets/mouth-eh.png"
+      }
+    },
+    "viseme_oh": {
+      "duration": 150,
+      "nodes": {
+        "mouth": {
+          "y": 2
+        }
+      },
+      "sprites": {
+        "mouth": "assets/mouth-o.png"
+      }
+    },
+    "viseme_ee": {
+      "duration": 150,
+      "nodes": {},
+      "sprites": {
+        "mouth": "assets/mouth-wide.png"
+      }
+    },
+    "viseme_sh": {
+      "duration": 150,
+      "nodes": {
+        "mouth": {
+          "y": 1
+        }
+      },
+      "sprites": {
+        "mouth": "assets/mouth-sh.png"
+      }
+    },
+    "viseme_fv": {
+      "duration": 130,
+      "nodes": {
+        "mouth": {
+          "y": -1
+        }
+      },
+      "sprites": {
+        "mouth": "assets/mouth-fv.png"
+      }
+    },
+    "viseme_th": {
+      "duration": 130,
+      "nodes": {
+        "mouth": {
+          "y": -1
+        }
+      },
+      "sprites": {
+        "mouth": "assets/mouth-th.png"
       }
     }
   }

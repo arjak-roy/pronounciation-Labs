@@ -18,9 +18,38 @@
     "states": "states.json"
   },
   "capabilities": {
-    "activities": ["idle", "listening", "thinking", "speaking"],
-    "expressions": ["neutral", "happy", "sad", "surprised", "confused", "concerned"],
-    "gestures": ["nod", "shake-head"],
-    "gaze": ["forward", "left", "right", "up", "down"]
+    "activities": [
+      "idle",
+      "listening",
+      "thinking",
+      "speaking"
+    ],
+    "expressions": [
+      "neutral",
+      "happy",
+      "sad",
+      "surprised",
+      "confused",
+      "concerned",
+      "viseme_mbp",
+      "viseme_aa",
+      "viseme_eh",
+      "viseme_oh",
+      "viseme_ee",
+      "viseme_sh",
+      "viseme_fv",
+      "viseme_th"
+    ],
+    "gestures": [
+      "nod",
+      "shake-head"
+    ],
+    "gaze": [
+      "forward",
+      "left",
+      "right",
+      "up",
+      "down"
+    ]
   }
 }
