@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { buildVisemeTimeline, ipaToViseme, visemeAt } from '../../app/static/visemes.mjs';
+import { buildVisemeTimeline, ipaToViseme } from '../../app/static/visemes.mjs';
+import { phonemeTimings, wordSymbols } from './lipsync';
 import {
   Award,
   BookOpen,
@@ -76,6 +77,9 @@ interface PhonemeItem {
   gop_score: number;
   error: 'substitution' | 'deletion' | 'insertion' | null;
   articulatory_diff?: string | null;
+  /** per-phoneme times in the recording, when the backend sends them */
+  start_ms?: number | null;
+  end_ms?: number | null;
 }
 
 interface SyllableStressItem {
@@ -520,14 +524,25 @@ export default function App() {
     }
   };
 
-  const wordPhonemes = (w: WordItem): string[] =>
-    (w.phonemes || []).map((p) => (typeof p === 'string' ? p : p.expected || p.heard || '')).filter(Boolean);
+  const wordPhonemes = (w: WordItem): string[] => wordSymbols(w);
+
+  /** Stops any lip-sync (the runtime's or the timer fallback) and returns the mouth to rest. */
+  const stopLipSync = () => {
+    clearVisemeTimers();
+    avatarRuntimeRef.current?.stopIPA?.();
+  };
 
   // Free-running playback (browser TTS has no timestamps): spread the word's shapes over durationMs.
   const animateWordVisemes = (wordObj: WordItem | undefined, durationMs = 380) => {
     if (!wordObj) return;
     clearVisemeTimers();
     const list = wordPhonemes(wordObj);
+    const runtime = avatarRuntimeRef.current;
+    if (runtime?.speakIPA && list.length > 0) {
+      // the runtime paces the shapes, holds each long enough to see and returns the mouth to rest
+      void runtime.speakIPA(list.join(''), { durationMs: Math.max(120, durationMs) });
+      return;
+    }
     if (list.length === 0) {
       setAvatarViseme(ipaToViseme(wordObj.expected_ipa));
       return;
@@ -539,16 +554,6 @@ export default function App() {
     visemeTimersRef.current.push(
       window.setTimeout(() => setAvatarViseme('neutral'), timeline[timeline.length - 1].endMs + 60)
     );
-  };
-
-  // Audio-synced playback: the mouth follows the aligner's word times, so call this on every tick.
-  const syncWordViseme = (w: WordItem, curMs: number) => {
-    const list = wordPhonemes(w);
-    if (list.length === 0 || typeof w.start_ms !== 'number' || typeof w.end_ms !== 'number') {
-      animateWordVisemes(w, 180);
-      return;
-    }
-    setAvatarViseme(visemeAt(buildVisemeTimeline(list, w.start_ms, w.end_ms), curMs));
   };
 
   // --- Select a Word or Phrase from the Library ---
@@ -755,7 +760,7 @@ export default function App() {
 
     u.onend = () => {
       timers.forEach((t) => window.clearTimeout(t));
-      clearVisemeTimers();
+      stopLipSync();
       setSpeakingWordIdx(null);
       if (avatarRuntimeRef.current) {
         avatarRuntimeRef.current.setActivity('idle');
@@ -812,6 +817,11 @@ export default function App() {
         avatarRuntimeRef.current.setActivity('listening');
       }
       setCoachBubble('🎧 Replaying your recording — watch each word light up!');
+      // The mouth follows the audio itself (pause, seek and replay stay in sync); the timer only lights up the active word.
+      const runtime = avatarRuntimeRef.current;
+      if (runtime?.speakIPA) {
+        void runtime.speakIPA('', { timings: phonemeTimings(words), clock: () => audio.currentTime * 1000 });
+      }
       myVoiceTimerRef.current = window.setInterval(() => {
         const curMs = audio.currentTime * 1000;
         const activeIdx = words.findIndex(
@@ -821,10 +831,7 @@ export default function App() {
             curMs >= w.start_ms &&
             curMs <= w.end_ms + 70
         );
-        if (activeIdx !== -1) {
-          setSpeakingWordIdx(activeIdx);
-          syncWordViseme(words[activeIdx], curMs);
-        }
+        if (activeIdx !== -1) setSpeakingWordIdx(activeIdx);
       }, 35);
     };
 
@@ -835,6 +842,7 @@ export default function App() {
       }
       setSpeakingWordIdx(null);
       setIsPlayingMyVoice(false);
+      stopLipSync();
       setAvatarViseme('neutral');
     };
 
@@ -863,9 +871,18 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
     setSpeakingWordIdx(idx);
-    animateWordVisemes(wordObj, Math.max(260, wordObj.end_ms - wordObj.start_ms));
+    const runtime = avatarRuntimeRef.current;
+    const timings = phonemeTimings([wordObj]);
+    if (runtime?.speakIPA && timings.length > 0) {
+      // the slice starts a little before the word, so shift the audio clock onto the recording's timeline
+      const sliceStartMs = (startSample / 16000) * 1000;
+      void runtime.speakIPA('', { timings, clock: () => sliceStartMs + audio.currentTime * 1000 });
+    } else {
+      animateWordVisemes(wordObj, Math.max(260, wordObj.end_ms - wordObj.start_ms));
+    }
     audio.onended = () => {
       setSpeakingWordIdx(null);
+      stopLipSync();
       URL.revokeObjectURL(url);
     };
     audio.play();
