@@ -24,6 +24,16 @@ class PhonemeAssessment(BaseModel):
         default=None,
         description="Dynamic panphon articulatory feature diff explaining what the mouth/tongue did vs how to fix it",
     )
+    start_ms: int | None = Field(
+        default=None,
+        ge=0,
+        description="Where this phoneme starts in the recording (ms); null for inserted sounds, which have no expected span",
+    )
+    end_ms: int | None = Field(
+        default=None,
+        ge=0,
+        description="Where this phoneme ends in the recording (ms); null for inserted sounds",
+    )
 
 
 class SyllableStressItem(BaseModel):

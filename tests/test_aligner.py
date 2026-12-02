@@ -90,3 +90,28 @@ def test_alignment_fallback_is_logged(aligner, caplog):
         )
     assert len(spans) == 3
     assert any("even spacing" in r.getMessage() for r in caplog.records)
+
+
+def test_phonemes_carry_their_own_start_and_end_times(aligner):
+    w = aligner.assess_words(logits_for(SAID_THOUGHT), [THOUGHT])[0]
+    times = [(p.start_ms, p.end_ms) for p in w.phonemes]
+    assert all(s is not None and e is not None and e > s for s, e in times)
+    assert all(times[i][1] <= times[i + 1][0] + 20 for i in range(len(times) - 1))  # in order, no real overlap
+    assert times[0][0] >= w.start_ms and times[-1][1] <= w.end_ms + 20
+    assert times[0][0] == w.start_ms  # the word starts where its first phoneme starts
+
+
+def test_phoneme_times_follow_the_chunk_offset(aligner):
+    base = aligner.assess_words(logits_for(SAID_THOUGHT), [THOUGHT])[0]
+    moved = aligner.assess_words(logits_for(SAID_THOUGHT), [THOUGHT], chunk_offset_ms=1500)[0]
+    assert [(p.start_ms, p.end_ms) for p in moved.phonemes] == [
+        (p.start_ms + 1500, p.end_ms + 1500) for p in base.phonemes
+    ]
+
+
+def test_mispronounced_word_still_gets_times_for_every_expected_phoneme(aligner):
+    w = aligner.assess_words(logits_for(SAID_TAUGHT), [THOUGHT])[0]
+    expected = [p for p in w.phonemes if p.expected is not None]
+    assert len(expected) == 3
+    assert all(p.start_ms is not None and p.end_ms is not None for p in expected)
+    assert all(p.start_ms is None for p in w.phonemes if p.error == "insertion")

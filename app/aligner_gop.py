@@ -557,10 +557,19 @@ class ForcedAlignerGOP:
             prev_id = tid
         return collapsed
 
+    def _span_times(self, span: AlignedPhonemeSpan, chunk_offset_ms: int = 0) -> dict[str, int]:
+        """start_ms / end_ms of one aligned phoneme in the recording, for lip-sync and playback."""
+        start_ms = chunk_offset_ms + int(round(span.start_frame * self.frame_stride_ms))
+        end_ms = chunk_offset_ms + int(
+            round(max(span.start_frame + 1, span.end_frame) * self.frame_stride_ms)
+        )
+        return {"start_ms": start_ms, "end_ms": end_ms}
+
     def align_expected_and_heard_phonemes(
         self,
         expected_spans: list[AlignedPhonemeSpan],
         heard_phonemes: list[str],
+        chunk_offset_ms: int = 0,
     ) -> list[PhonemeAssessment]:
         """
         Needleman-Wunsch global sequence alignment weighted by `panphon` 24-feature articulatory
@@ -619,6 +628,7 @@ class ForcedAlignerGOP:
                             heard=span.phoneme,
                             gop_score=max(span.gop_score, 85),
                             error=None,
+                            **self._span_times(span, chunk_offset_ms),
                         )
                     )
                 else:
@@ -633,6 +643,7 @@ class ForcedAlignerGOP:
                             gop_score=adjusted_gop,
                             error="substitution",
                             articulatory_diff=self.describe_articulatory_diff(span.phoneme, hrd_p),
+                            **self._span_times(span, chunk_offset_ms),
                         )
                     )
                 i -= 1
@@ -647,6 +658,7 @@ class ForcedAlignerGOP:
                             heard=span.phoneme,
                             gop_score=span.gop_score,
                             error=None,
+                            **self._span_times(span, chunk_offset_ms),
                         )
                     )
                 else:
@@ -657,6 +669,7 @@ class ForcedAlignerGOP:
                             gop_score=min(span.gop_score, 25),
                             error="deletion",
                             articulatory_diff=f"Missing /{span.phoneme}/ sound — make sure to articulate /{span.phoneme}/ clearly instead of skipping it.",
+                            **self._span_times(span, chunk_offset_ms),
                         )
                     )
                 i -= 1
@@ -749,6 +762,7 @@ class ForcedAlignerGOP:
                         heard=p.phoneme,
                         gop_score=p.gop_score,
                         error=None,
+                        **self._span_times(p, chunk_offset_ms),
                     )
                     for p in aligned_phonemes
                 ]
@@ -790,7 +804,7 @@ class ForcedAlignerGOP:
                         heard_list.append(tok)
 
             phoneme_diagnostics = self.align_expected_and_heard_phonemes(
-                aligned_phonemes, heard_list
+                aligned_phonemes, heard_list, chunk_offset_ms
             )
             heard_ipa_str = "".join(p.heard for p in phoneme_diagnostics if p.heard is not None)
 
