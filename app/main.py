@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import mimetypes
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -18,6 +19,10 @@ from app.router import router
 from app.stt_engines import create_stt_engine
 
 logger = logging.getLogger("voice_pronunciation_engine")
+
+# Browsers refuse module scripts served with a non-JavaScript MIME type; slim images have no /etc/mime.types.
+mimetypes.add_type("text/javascript", ".mjs")
+
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
 _CHARACTERS_DIR = _STATIC_DIR / "characters"
 _REACT_ASSETS_DIR = _STATIC_DIR / "react-app" / "assets"
