@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { buildVisemeTimeline, ipaToViseme, visemeAt } from '../../app/static/visemes.mjs';
 import {
   Award,
   BookOpen,
@@ -150,38 +151,6 @@ const CHARACTERS = [
   { id: 'kawaii-demo', label: 'Kawaii Coach', emoji: '✨' },
 ];
 
-function ipaToViseme(ipa: string): string {
-  if (!ipa) return 'neutral';
-  const s = ipa.toLowerCase();
-  if (s.includes('f') || s.includes('v') || s.includes('θ') || s.includes('ð')) return 'fv';
-  if (s.includes('ɔ') || s.includes('o') || s.includes('u') || s.includes('ʊ') || s.includes('w')) return 'o';
-  if (
-    s.includes('i') ||
-    s.includes('ɪ') ||
-    s.includes('e') ||
-    s.includes('s') ||
-    s.includes('z') ||
-    s.includes('ʃ') ||
-    s.includes('ʒ') ||
-    s.includes('j')
-  ) {
-    return 'wide';
-  }
-  if (
-    s.includes('ɑ') ||
-    s.includes('æ') ||
-    s.includes('ʌ') ||
-    s.includes('ɐ') ||
-    s.includes('ə') ||
-    s.includes('ɜ') ||
-    s.includes('a') ||
-    s.includes('h')
-  ) {
-    return 'open';
-  }
-  return 'neutral';
-}
-
 const INTONATION_LABELS: Record<string, string> = {
   falling_statement: 'falls at the end',
   rising_question: 'rises at the end',
@@ -191,12 +160,20 @@ const INTONATION_LABELS: Record<string, string> = {
 
 function friendlyVisemeLabel(viseme: string): string {
   switch (viseme) {
+    case 'mbp':
+      return 'Closed Lips (M, B, P)';
     case 'fv':
-      return 'Tongue / Lip Touch (TH, F, V)';
+      return 'Top Teeth on Bottom Lip (F, V)';
+    case 'th':
+      return 'Tongue Between Teeth (TH)';
+    case 'sh':
+      return 'Rounded Forward Lips (SH, CH, R)';
     case 'o':
       return 'Rounded Lips (O, OO, W)';
     case 'wide':
-      return 'Wide Smile (EE, S, SH)';
+      return 'Wide Smile (EE, S, Z)';
+    case 'eh':
+      return 'Mid Relaxed Jaw (EH, UH)';
     case 'open':
       return 'Open Jaw (AH, AA)';
     case 'smile':
@@ -543,26 +520,35 @@ export default function App() {
     }
   };
 
+  const wordPhonemes = (w: WordItem): string[] =>
+    (w.phonemes || []).map((p) => (typeof p === 'string' ? p : p.expected || p.heard || '')).filter(Boolean);
+
+  // Free-running playback (browser TTS has no timestamps): spread the word's shapes over durationMs.
   const animateWordVisemes = (wordObj: WordItem | undefined, durationMs = 380) => {
     if (!wordObj) return;
     clearVisemeTimers();
-    const list = (wordObj.phonemes || [])
-      .map((p) => (typeof p === 'string' ? p : p.expected || p.heard || ''))
-      .filter(Boolean);
+    const list = wordPhonemes(wordObj);
     if (list.length === 0) {
       setAvatarViseme(ipaToViseme(wordObj.expected_ipa));
       return;
     }
-    const step = Math.max(65, durationMs / list.length);
-    list.forEach((ph, i) => {
-      const tid = window.setTimeout(() => {
-        setAvatarViseme(ipaToViseme(ph));
-      }, i * step);
-      visemeTimersRef.current.push(tid);
+    const timeline = buildVisemeTimeline(list, 0, Math.max(120, durationMs));
+    timeline.forEach((seg) => {
+      visemeTimersRef.current.push(window.setTimeout(() => setAvatarViseme(seg.viseme), seg.startMs));
     });
     visemeTimersRef.current.push(
-      window.setTimeout(() => setAvatarViseme('neutral'), list.length * step + 70)
+      window.setTimeout(() => setAvatarViseme('neutral'), timeline[timeline.length - 1].endMs + 60)
     );
+  };
+
+  // Audio-synced playback: the mouth follows the aligner's word times, so call this on every tick.
+  const syncWordViseme = (w: WordItem, curMs: number) => {
+    const list = wordPhonemes(w);
+    if (list.length === 0 || typeof w.start_ms !== 'number' || typeof w.end_ms !== 'number') {
+      animateWordVisemes(w, 180);
+      return;
+    }
+    setAvatarViseme(visemeAt(buildVisemeTimeline(list, w.start_ms, w.end_ms), curMs));
   };
 
   // --- Select a Word or Phrase from the Library ---
@@ -837,7 +823,7 @@ export default function App() {
         );
         if (activeIdx !== -1) {
           setSpeakingWordIdx(activeIdx);
-          animateWordVisemes(words[activeIdx], 180);
+          syncWordViseme(words[activeIdx], curMs);
         }
       }, 35);
     };

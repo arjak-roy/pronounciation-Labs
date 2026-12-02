@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    fs: { allow: ['.', '../app/static'] }, // visemes.mjs is shared with the legacy page under app/static
     proxy: {
       '/aws-api': {
         target: 'https://18-234-54-50.nip.io',

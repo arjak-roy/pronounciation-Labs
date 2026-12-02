@@ -1171,6 +1171,7 @@
     </details>
   </div>
 
+  <script type="module" src="/static/visemes.mjs"></script>
   <script src="/static/avatar-bundle.js"></script>
   <script>
     // --- CURATED PRONUNCIATION QUEST LEVELS ---
@@ -1264,37 +1265,7 @@
       });
     }
 
-    function ipaToViseme(ipa) {
-      if (!ipa) return "neutral";
-      const s = ipa.toLowerCase();
-      if (s.includes("f") || s.includes("v") || s.includes("θ") || s.includes("ð")) return "fv";
-      if (s.includes("ɔ") || s.includes("o") || s.includes("u") || s.includes("ʊ") || s.includes("w")) return "o";
-      if (
-        s.includes("i") ||
-        s.includes("ɪ") ||
-        s.includes("e") ||
-        s.includes("s") ||
-        s.includes("z") ||
-        s.includes("ʃ") ||
-        s.includes("ʒ") ||
-        s.includes("j")
-      ) {
-        return "wide";
-      }
-      if (
-        s.includes("ɑ") ||
-        s.includes("æ") ||
-        s.includes("ʌ") ||
-        s.includes("ɐ") ||
-        s.includes("ə") ||
-        s.includes("ɜ") ||
-        s.includes("a") ||
-        s.includes("h")
-      ) {
-        return "open";
-      }
-      return "neutral";
-    }
+    const ipaToViseme = (ipa) => window.Visemes.ipaToViseme(ipa);
 
     function setAvatarMouthViseme(viseme, labelSuffix = "") {
       if (avatarRuntime) avatarRuntime.setMouth(viseme);
@@ -1321,18 +1292,12 @@
       const phonemes = rawList.filter(Boolean);
       if (phonemes.length === 0) return;
 
-      const step = Math.max(65, durationMs / phonemes.length);
-      phonemes.forEach((ph, i) => {
-        avatarVisemeTimers.push(
-          setTimeout(() => {
-            setAvatarMouthViseme(ipaToViseme(ph), `(/${ph}/)`);
-          }, i * step)
-        );
+      const timeline = window.Visemes.buildVisemeTimeline(phonemes, 0, Math.max(120, durationMs));
+      timeline.forEach((seg) => {
+        avatarVisemeTimers.push(setTimeout(() => setAvatarMouthViseme(seg.viseme, ""), seg.startMs));
       });
       avatarVisemeTimers.push(
-        setTimeout(() => {
-          setAvatarMouthViseme("neutral");
-        }, phonemes.length * step + 60)
+        setTimeout(() => setAvatarMouthViseme("neutral"), timeline[timeline.length - 1].endMs + 60)
       );
     }
 
@@ -1385,11 +1350,14 @@
 
     function demoVisemeCycle() {
       const demo = [
-        { v: "wide", ipa: "ʃ / iː" },
+        { v: "wide", ipa: "i / s / z" },
+        { v: "sh", ipa: "ʃ / tʃ / ɹ" },
         { v: "open", ipa: "æ / ɑː" },
-        { v: "o", ipa: "ɔː / uː" },
-        { v: "fv", ipa: "θ / ð / f" },
-        { v: "neutral", ipa: "m / b / p" },
+        { v: "o", ipa: "ɔː / uː / w" },
+        { v: "th", ipa: "θ / ð" },
+        { v: "fv", ipa: "f / v" },
+        { v: "eh", ipa: "ə / ʌ" },
+        { v: "mbp", ipa: "m / b / p" },
         { v: "smile", ipa: "😊" }
       ];
       clearAvatarVisemeTimers();
