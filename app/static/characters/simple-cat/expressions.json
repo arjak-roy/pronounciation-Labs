@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "1.0",
+  "expressions": {
+    "neutral": {
+      "duration": 250,
+      "nodes": {},
+      "sprites": {}
+    }
+  }
+}

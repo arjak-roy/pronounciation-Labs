@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { buildVisemeTimeline, ipaToViseme } from '../../app/static/visemes.mjs';
 import { phonemeTimings, wordSymbols } from './lipsync';
+import { COACH_TOUR_BEATS, PracticeJourney, type JourneyStep } from './practice-journey';
 import {
   Award,
   BookOpen,
@@ -149,10 +150,11 @@ type MainTab = 'practice' | 'livestt' | 'library' | 'progress';
 type ApiTarget = 'aws' | 'local';
 
 const CHARACTERS = [
-  { id: 'girl-3d', label: 'Coach Maya', emoji: '👩' },
-  { id: 'boy-3d', label: 'Coach Leo', emoji: '👦' },
-  { id: 'new-girl', label: 'Coach Aria', emoji: '👩‍🏫' },
-  { id: 'kawaii-demo', label: 'Kawaii Coach', emoji: '✨' },
+  { id: 'speech-bubble-sprite', label: 'Speech-Bubble Sprite', emoji: '💬', tagline: 'Full lip-sync · Cheerful speech buddy' },
+  { id: 'geometric-fox', label: 'Geometric Fox', emoji: '🦊', tagline: 'Full lip-sync · Playful & sharp' },
+  { id: 'bauhaus-songbird', label: 'Bauhaus Songbird', emoji: '🐦', tagline: 'Full lip-sync · Musical songbird' },
+  { id: 'yellow-duck', label: 'Yellow Duck', emoji: '🦆', tagline: 'Expressive · Friendly duck' },
+  { id: 'simple-cat', label: 'Simple Cat', emoji: '🐱', tagline: 'Minimalist · Calm studio cat' },
 ];
 
 const INTONATION_LABELS: Record<string, string> = {
@@ -333,14 +335,34 @@ export default function App() {
   const [xp, setXp] = useState<number>(() => Number(localStorage.getItem('gts_xp') || '0'));
   const [streak, setStreak] = useState<number>(() => Number(localStorage.getItem('gts_streak') || '0'));
 
-  // --- 3D Avatar Coach State ---
-  const [characterId, setCharacterId] = useState<string>('girl-3d');
+  // --- 3D Avatar Coach & Guided Journey State ---
+  const [characterId, setCharacterId] = useState<string>('speech-bubble-sprite');
   const [mouthViseme, setMouthViseme] = useState<string>('neutral');
+  const [journeyStep, setJourneyStep] = useState<JourneyStep>('coach');
+  const [hideWords, setHideWords] = useState<boolean>(false);
+  const [showSoundDetails, setShowSoundDetails] = useState<boolean>(false);
+  const [hasListened, setHasListened] = useState<boolean>(false);
+  const [tourIndex, setTourIndex] = useState<number | null>(() =>
+    localStorage.getItem('gts_tour_done') ? null : 0
+  );
+  const [isMobileView, setIsMobileView] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 880px)').matches : false
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 880px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobileView(e.matches);
+    setIsMobileView(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   const [coachBubble, setCoachBubble] = useState<string>(
-    '👋 Tap "Listen" to hear the phrase, then tap "Speak" to practice!'
+    '👋 Pick your favorite coach, then I’ll guide you step by step!'
   );
   const avatarHostRef = useRef<HTMLDivElement | null>(null);
   const avatarRuntimeRef = useRef<any>(null);
+  const avatarRendererRef = useRef<any>(null);
+  const loadedCharacterRef = useRef<string | null>(null);
   const visemeTimersRef = useRef<number[]>([]);
 
   // --- Recording Refs ---
@@ -472,36 +494,70 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [referenceText, selectedLang, apiBase]);
 
-  // --- Initialize 3D Avatar Coach ---
+  // --- Initialize & Reuse 3D Avatar Coach ---
   useEffect(() => {
+    return () => {
+      avatarRuntimeRef.current?.destroy();
+      avatarRuntimeRef.current = null;
+      avatarRendererRef.current = null;
+      loadedCharacterRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== 'practice') return;
     let cancelled = false;
     async function bootAvatar() {
       if (!window.AvatarCoachEngine || !avatarHostRef.current) return;
       try {
-        if (avatarRuntimeRef.current) {
-          avatarRuntimeRef.current.destroy();
-          avatarRuntimeRef.current = null;
+        let rt = avatarRuntimeRef.current;
+        if (!rt) {
+          const renderer = new window.AvatarCoachEngine.PixiRenderer();
+          const created = new window.AvatarCoachEngine.AvatarRuntime({
+            characterUrl: `/characters/${characterId}`,
+            renderer,
+          });
+          await created.ready;
+          if (cancelled || !avatarHostRef.current) {
+            created.destroy();
+            return;
+          }
+          if (avatarRuntimeRef.current) {
+            created.destroy();
+            rt = avatarRuntimeRef.current;
+          } else {
+            avatarHostRef.current.innerHTML = '';
+            const canvas = renderer.getSurfaceElement();
+            if (canvas) {
+              canvas.style.width = '100%';
+              canvas.style.height = '100%';
+              canvas.style.objectFit = 'contain';
+              avatarHostRef.current.appendChild(canvas);
+            }
+            created.on('mouth.changed', ({ mouth }: { mouth: string }) => {
+              setMouthViseme(mouth);
+            });
+            avatarRuntimeRef.current = created;
+            avatarRendererRef.current = renderer;
+            rt = created;
+          }
+        } else {
+          // Re-attach canvas if user switched away from Practice tab and came back
+          const canvas = avatarRendererRef.current?.getSurfaceElement?.();
+          if (canvas && avatarHostRef.current && canvas.parentElement !== avatarHostRef.current) {
+            avatarHostRef.current.innerHTML = '';
+            avatarHostRef.current.appendChild(canvas);
+          }
         }
-        avatarHostRef.current.innerHTML = '';
-        const renderer = new window.AvatarCoachEngine.PixiRenderer();
-        const rt = new window.AvatarCoachEngine.AvatarRuntime({
-          characterUrl: `/characters/${characterId}`,
-          renderer,
-        });
-        await rt.ready;
-        if (cancelled || !avatarHostRef.current) return;
-        const canvas = renderer.getSurfaceElement();
-        if (canvas) {
-          canvas.style.width = '100%';
-          canvas.style.height = '100%';
-          canvas.style.objectFit = 'contain';
-          avatarHostRef.current.appendChild(canvas);
+        if (loadedCharacterRef.current !== characterId) {
+          await rt.load(`/characters/${characterId}`);
+          loadedCharacterRef.current = characterId;
         }
-        await rt.load(`/characters/${characterId}`);
-        rt.on('mouth.changed', ({ mouth }: { mouth: string }) => {
-          setMouthViseme(mouth);
-        });
-        avatarRuntimeRef.current = rt;
+        if (typeof rt.setGaze === 'function') {
+          if (isMobileView && journeyStep !== 'coach') rt.setGaze('down', 0.65);
+          else if (!isMobileView && journeyStep === 'listen') rt.setGaze('right', 0.8);
+          else rt.setGaze('forward');
+        }
       } catch (e) {
         console.warn('Avatar Coach init notice:', e);
       }
@@ -510,7 +566,95 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [characterId]);
+  }, [characterId, activeTab]);
+
+  // --- Coach Guided Tour & Contextual Step Guidance ---
+  const finishTour = () => {
+    localStorage.setItem('gts_tour_done', '1');
+    setTourIndex(null);
+    setJourneyStep('coach');
+    const coachName = CHARACTERS.find((ch) => ch.id === characterId)?.label || 'your coach';
+    setCoachBubble(`👋 Hi! I'm <strong>${coachName}</strong>. Pick your favorite coach, then tap <strong>Continue</strong>!`);
+  };
+
+  const handleAdvanceTour = () => {
+    if (tourIndex === null) return;
+    if (tourIndex >= COACH_TOUR_BEATS.length - 1) {
+      finishTour();
+      return;
+    }
+    const next = tourIndex + 1;
+    setTourIndex(next);
+    setJourneyStep(COACH_TOUR_BEATS[next].step);
+  };
+
+  const handleStartTour = () => {
+    setTourIndex(0);
+    setJourneyStep(COACH_TOUR_BEATS[0].step);
+    if (avatarRuntimeRef.current) {
+      avatarRuntimeRef.current.setExpression('happy', 0.85);
+      avatarRuntimeRef.current.playGesture('nod');
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab !== 'practice' || isRecording || isAnalyzing) return;
+    const rt = avatarRuntimeRef.current;
+    const cardGazeDir = isMobileView ? 'down' : 'right';
+    const cardGazeAmount = isMobileView ? 0.65 : 0.8;
+    const restGazeDir = isMobileView ? 'down' : 'forward';
+    const restGazeAmount = isMobileView ? 0.55 : 1;
+    if (tourIndex !== null) {
+      const beat = COACH_TOUR_BEATS[tourIndex];
+      if (beat) setJourneyStep(beat.step);
+      if (rt) {
+        rt.setActivity(beat?.step === 'speak' ? 'listening' : 'idle');
+        rt.setExpression('happy', 0.65);
+        if (typeof rt.setGaze === 'function') {
+          if (beat?.step === 'coach') rt.setGaze('forward');
+          else if (beat?.step === 'listen') rt.setGaze(cardGazeDir, cardGazeAmount);
+          else rt.setGaze(restGazeDir, restGazeAmount);
+        }
+      }
+      return;
+    }
+    if (journeyStep === 'coach') {
+      const coachName = CHARACTERS.find((ch) => ch.id === characterId)?.label || 'your coach';
+      if (rt) {
+        rt.setActivity('idle');
+        rt.setExpression('happy', 0.65);
+        if (typeof rt.setGaze === 'function') rt.setGaze('forward');
+      }
+      setCoachBubble(`👋 Hi! I'm <strong>${coachName}</strong>. Pick your coach, then tap <strong>Continue</strong>!`);
+    } else if (journeyStep === 'choose') {
+      if (rt) {
+        rt.setActivity('idle');
+        rt.setExpression('happy', 0.45);
+        if (typeof rt.setGaze === 'function') rt.setGaze(restGazeDir, restGazeAmount);
+      }
+      setCoachBubble('👋 Pick a word or phrase — or type your own at the bottom!');
+    } else if (journeyStep === 'listen') {
+      if (rt) {
+        rt.setActivity('idle');
+        rt.setExpression('neutral', 1);
+        if (typeof rt.setGaze === 'function') rt.setGaze(cardGazeDir, cardGazeAmount);
+      }
+      if (!hasListened) {
+        setCoachBubble('👂 Tap <strong>Listen</strong> and watch my mouth shape, or toggle <strong>Hide words</strong> to train by ear.');
+      }
+    } else if (journeyStep === 'speak') {
+      if (rt) {
+        rt.setActivity('listening');
+        rt.setExpression('neutral', 1);
+        if (typeof rt.setGaze === 'function') rt.setGaze(restGazeDir, restGazeAmount);
+      }
+      setCoachBubble('🎙️ Your turn! Tap <strong>Tap to Speak</strong> and say it clearly.');
+    } else if (journeyStep === 'review') {
+      if (rt && typeof rt.setGaze === 'function') {
+        rt.setGaze(restGazeDir, restGazeAmount);
+      }
+    }
+  }, [journeyStep, tourIndex, activeTab, isRecording, isAnalyzing, hasListened, characterId, isMobileView]);
 
   const clearVisemeTimers = () => {
     visemeTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -563,13 +707,16 @@ export default function App() {
     setReferenceText(item.text);
     setAssessResult(null);
     setSelectedWordIdx(0);
+    setHasListened(false);
+    setShowSoundDetails(false);
     setShowResultPopup(false);
     setErrorMsg(null);
     setActiveTab('practice');
+    setJourneyStep('listen');
     setCoachBubble(
       item.meaning_or_tip
         ? `💡 <strong>Coach Tip:</strong> ${item.meaning_or_tip}`
-        : `👋 Ready to practice "<strong>${item.text}</strong>"! Listen first or speak whenever you're ready.`
+        : `👂 Tap <strong>Listen</strong> to hear "<strong>${item.text}</strong>" and watch my mouth shape!`
     );
     triggerTone(520, 0.05);
   };
@@ -738,22 +885,28 @@ export default function App() {
     u.lang = selectedLang === 'all' ? 'en' : selectedLang;
     u.rate = speechSpeed;
 
-    const words = assessResult?.words || previewWords;
-    const approxMs = Math.max(900, (words.length * 360) / speechSpeed);
+    const allWords = assessResult?.words || previewWords;
+    const singleIdx = customText ? allWords.findIndex((item) => item.word === textToSpeak) : -1;
+    const words =
+      customText && singleIdx !== -1
+        ? [{ word: allWords[singleIdx], idx: singleIdx }]
+        : allWords.map((word, idx) => ({ word, idx }));
+    const approxMs = Math.max(customText ? 420 : 900, (words.length * 360) / speechSpeed);
     const stepMs = approxMs / Math.max(1, words.length);
     const timers: number[] = [];
 
     u.onstart = () => {
+      setHasListened(true);
       if (avatarRuntimeRef.current) {
         avatarRuntimeRef.current.setActivity('speaking');
         avatarRuntimeRef.current.setExpression('happy', 0.65);
       }
       setCoachBubble(`🔊 Listen closely to my rhythm: "<strong>${textToSpeak}</strong>"`);
-      words.forEach((w, idx) => {
+      words.forEach(({ word, idx }, seqIdx) => {
         const tid = window.setTimeout(() => {
           setSpeakingWordIdx(idx);
-          animateWordVisemes(w, stepMs * 0.85);
-        }, idx * stepMs);
+          animateWordVisemes(word, stepMs * 0.85);
+        }, seqIdx * stepMs);
         timers.push(tid);
       });
     };
@@ -766,7 +919,7 @@ export default function App() {
         avatarRuntimeRef.current.setActivity('idle');
         setAvatarViseme('neutral');
       }
-      setCoachBubble('🎙️ Your turn! Tap "Speak" and repeat it naturally.');
+      setCoachBubble('✨ Nice! Tap <strong>I’m ready to speak</strong> when you want to try.');
       if (onFinish) onFinish();
     };
 
@@ -1999,7 +2152,13 @@ export default function App() {
       };
 
       setAssessResult(finalResult);
-      setShowResultPopup(true);
+      if (activeTab === 'practice') {
+        setJourneyStep('review');
+        setShowSoundDetails(false);
+        setShowResultPopup(false);
+      } else {
+        setShowResultPopup(true);
+      }
 
       // Update local library item best_score & attempts_count
       const score = finalResult.overall_score;
@@ -2043,23 +2202,44 @@ export default function App() {
       if (stars >= 2) {
         if (soundEffectsOn) playVictoryChime(stars === 3);
         if (stars === 3) launchConfetti();
-        if (avatarRuntimeRef.current) {
-          avatarRuntimeRef.current.setActivity('idle');
-          avatarRuntimeRef.current.setExpression('happy', 1.0);
-          avatarRuntimeRef.current.playGesture('nod');
+      } else if (score >= 60) {
+        if (soundEffectsOn) playVictoryChime(false);
+      } else {
+        triggerTone(320, 0.14);
+      }
+
+      if (score >= 60) {
+        const rt = avatarRuntimeRef.current;
+        if (rt) {
+          rt.setActivity('idle');
+          rt.setExpression('happy', stars >= 2 ? 1.0 : 0.75);
+          const gestures: string[] =
+            rt.getCapabilities?.()?.gestures || Object.keys(rt.getAnimations?.() || {});
+          if (gestures.includes('celebrate')) {
+            void rt.playGesture('celebrate');
+          } else if (gestures.includes('nod')) {
+            void rt.playGesture('nod');
+          }
+          if (typeof rt.setGaze === 'function') {
+            rt.setGaze(isMobileView ? 'down' : 'forward', isMobileView ? 0.55 : 1);
+          }
           setAvatarViseme('smile');
         }
         setCoachBubble(
-          `🎉 Wonderful job! You scored <strong>${score}%</strong>! Tap any word below to inspect your sounds.`
+          stars >= 2
+            ? `🎉 Wonderful job! You scored <strong>${score}%</strong>! Open word & sound details to explore more.`
+            : `🎉 Nice work — you scored <strong>${score}%</strong>! Open word & sound details to polish the tricky spots.`
         );
       } else {
-        triggerTone(320, 0.14);
         if (avatarRuntimeRef.current) {
           avatarRuntimeRef.current.setActivity('idle');
           avatarRuntimeRef.current.setExpression('concerned', 0.85);
+          if (typeof avatarRuntimeRef.current.setGaze === 'function') {
+            avatarRuntimeRef.current.setGaze(isMobileView ? 'down' : 'forward', isMobileView ? 0.55 : 1);
+          }
         }
         setCoachBubble(
-          `💡 You scored <strong>${score}%</strong>. Let's look at the highlighted word below to see how to position your tongue & lips!`
+          `💡 You scored <strong>${score}%</strong>. Check my top tip and tap <strong>Try Again</strong> whenever you're ready!`
         );
       }
 
@@ -2262,1022 +2442,85 @@ export default function App() {
             TAB 1: PRACTICE STUDIO (USER-CENTRIC PRONUNCIATION WORKSPACE)
            ===================================================================== */}
         {activeTab === 'practice' && (
-          <>
-            {/* A. Filter & Curriculum Strip (Desktop Inline vs Mobile Popup Trigger) */}
-            <GameCard innerStyle={{ padding: '10px 12px' }} style={{ marginBottom: 12 }}>
-              {/* Mobile Compact Filter Trigger Row (<768px) */}
-              <div className="tv-mobile-filter-bar">
-                <button
-                  type="button"
-                  onClick={() => setShowFilterModal(true)}
-                  style={{
-                    flex: 1,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                    padding: '7px 11px',
-                    borderRadius: 10,
-                    border: `1.5px solid ${c.border}`,
-                    background: c.surface,
-                    color: c.text,
-                    fontSize: 12,
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <SlidersHorizontal size={14} color="#0D3B84" />
-                    <span>
-                      {LANGUAGE_OPTIONS.find((l) => l.code === selectedLang)?.flag || '🇩🇪'}{' '}
-                      {LANGUAGE_OPTIONS.find((l) => l.code === selectedLang)?.label || 'German'} ·{' '}
-                      {filterType === 'all' ? 'All' : filterType === 'word' ? 'Words' : 'Phrases'} ·{' '}
-                      {filterDifficulty === 'all' ? 'All Levels' : filterDifficulty}
-                    </span>
-                  </span>
-                  <Pill tone="navy">{filteredItems.length}</Pill>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => openCreateModal(filterType === 'word' ? 'word' : 'phrase')}
-                  style={{
-                    padding: '7px 11px',
-                    borderRadius: 10,
-                    border: 'none',
-                    background: '#F89A1C',
-                    color: '#1F1300',
-                    fontWeight: 900,
-                    fontSize: 12,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    cursor: 'pointer',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Plus size={14} /> Add
-                </button>
-              </div>
-
-              {/* Desktop Full Filter Row (>768px) */}
-              <div className="tv-desktop-filters">
-                <div className="tv-filter-controls">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Globe size={15} color={c.muted} />
-                    <select
-                      value={selectedLang}
-                      onChange={(e) => {
-                        const newLang = e.target.value;
-                        setSelectedLang(newLang);
-                        const firstForLang = libraryItems.find((i) => i.language === newLang);
-                        if (firstForLang) selectLibraryItemForPractice(firstForLang);
-                      }}
-                      style={{
-                        padding: '6px 10px',
-                        borderRadius: 10,
-                        border: `1.5px solid ${c.border}`,
-                        background: c.surface,
-                        color: c.text,
-                        fontWeight: 700,
-                        fontSize: 13,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {LANGUAGE_OPTIONS.map((l) => (
-                        <option key={l.code} value={l.code}>
-                          {l.flag} {l.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Word vs Phrase Mode Filter */}
-                  {(['all', 'word', 'phrase'] as const).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setFilterType(t)}
-                      style={{
-                        padding: '5px 12px',
-                        borderRadius: 999,
-                        border: `1.5px solid ${filterType === t ? '#0D3B84' : c.border}`,
-                        background:
-                          filterType === t ? (isDark ? '#2F5FC4' : '#0D3B84') : 'transparent',
-                        color: filterType === t ? '#FFFFFF' : c.text,
-                        fontWeight: 700,
-                        fontSize: 12,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {t === 'all' ? 'All items' : t === 'word' ? '🔤 Single Words' : '💬 Phrases'}
-                    </button>
-                  ))}
-
-                  {/* Difficulty Filter */}
-                  {(['all', 'Beginner', 'Intermediate', 'Advanced'] as const).map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => setFilterDifficulty(d)}
-                      style={{
-                        padding: '5px 10px',
-                        borderRadius: 999,
-                        border: `1px solid ${filterDifficulty === d ? '#F89A1C' : c.border}`,
-                        background:
-                          filterDifficulty === d ? 'rgba(248,154,28,0.18)' : 'transparent',
-                        color: filterDifficulty === d ? '#F89A1C' : c.muted,
-                        fontWeight: 700,
-                        fontSize: 12,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {d === 'all' ? 'All Levels' : d}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Add Custom Word/Phrase Button */}
-                <ChunkyButton
-                  tone="orange"
-                  size="sm"
-                  onClick={() => openCreateModal(filterType === 'word' ? 'word' : 'phrase')}
-                >
-                  <Plus size={15} /> Add Word or Phrase
-                </ChunkyButton>
-              </div>
-
-            {/* Horizontal Swipeable Cards from the DB */}
-            <div className="tv-deck-strip">
-              {filteredItems.map((item) => {
-                const isSelected = item.id === activeItemId;
-                const itemStars = starsForScore(item.best_score || 0);
-                return (
-                  <div
-                    key={item.id}
-                    className="tv-deck-card"
-                    onClick={() => selectLibraryItemForPractice(item)}
-                    style={{
-                      padding: '10px 12px',
-                      borderRadius: 14,
-                      border: `2px solid ${
-                        isSelected ? '#F89A1C' : c.border
-                      }`,
-                      background: isSelected
-                        ? isDark
-                          ? 'rgba(248,154,28,0.14)'
-                          : '#FFFBEB'
-                        : c.surface,
-                      cursor: 'pointer',
-                      transition: 'transform 0.15s ease',
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: 4,
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: 10,
-                          fontWeight: 800,
-                          textTransform: 'uppercase',
-                          color: item.item_type === 'word' ? '#8B5CF6' : '#0284C7',
-                        }}
-                      >
-                        {item.item_type === 'word' ? '🔤 Word' : '💬 Phrase'} · {item.difficulty}
-                      </span>
-                      <StarRow earned={itemStars} total={3} size={12} />
-                    </div>
-                    <div
-                      style={{
-                        fontWeight: 800,
-                        fontSize: 14,
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        marginBottom: 4,
-                      }}
-                    >
-                      {item.text}
-                    </div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        fontSize: 11,
-                        color: c.muted,
-                      }}
-                    >
-                      <span>{item.focus_phoneme || item.category}</span>
-                      {item.best_score > 0 && (
-                        <strong style={{ color: '#16A34A' }}>Best: {item.best_score}%</strong>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </GameCard>
-
-          {/* B. Main Split Practice Workspace: 3D Coach (Left) + Practice Card (Right) */}
-          <div className="gts-stage-grid" style={{ position: 'relative', marginBottom: 16 }}>
-            {/* Guided 3-2-1 Countdown Overlay */}
-            {countdownValue !== null && (
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  zIndex: 40,
-                  borderRadius: 20,
-                  background: 'rgba(15, 23, 42, 0.85)',
-                  backdropFilter: 'blur(6px)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#FFFFFF',
-                }}
-              >
-                <div style={{ fontSize: 84, fontWeight: 900, color: '#F89A1C' }}>
-                  {countdownValue}
-                </div>
-                <div style={{ fontSize: 16, fontWeight: 800 }}>
-                  Take a breath and get ready to speak...
-                </div>
-              </div>
-            )}
-
-            {/* Left Column: 3D Avatar Coach */}
-            <GameCard innerStyle={{ padding: 14 }}>
-              <div className="tv-avatar-layout">
-                <div
-                  className="tv-avatar-header"
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}
-                >
-                  <select
-                    className="tv-inline-only"
-                    value={characterId}
-                    onChange={(e) => setCharacterId(e.target.value)}
-                    style={{
-                      padding: '5px 10px',
-                      borderRadius: 10,
-                      border: `1.5px solid ${c.border}`,
-                      background: c.surface,
-                      color: c.text,
-                      fontWeight: 800,
-                      fontSize: 12,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {CHARACTERS.map((ch) => (
-                      <option key={ch.id} value={ch.id}>
-                        {ch.emoji} {ch.label}
-                      </option>
-                    ))}
-                  </select>
-                  <Pill tone="purple">{friendlyVisemeLabel(mouthViseme)}</Pill>
-                </div>
-
-                <div
-                  ref={avatarHostRef}
-                  className="tv-avatar-viewport"
-                  style={{
-                    background: isDark
-                      ? 'radial-gradient(circle at 50% 35%, #1e293b, #0f172a)'
-                      : 'radial-gradient(circle at 50% 35%, #DBEAFE, #EFF6FF)',
-                    border: `2px solid ${isAnalyzing ? '#F89A1C' : c.border}`,
-                    transition: 'border-color 0.2s ease',
-                  }}
-                />
-
-                {isAnalyzing && (
-                  <div
-                    style={{
-                      padding: '6px 10px',
-                      borderRadius: 10,
-                      background: 'rgba(248,154,28,0.16)',
-                      border: '1px solid rgba(248,154,28,0.45)',
-                      color: '#F89A1C',
-                      fontSize: 12,
-                      fontWeight: 800,
-                      textAlign: 'center',
-                    }}
-                  >
-                    🤔 {CHARACTERS.find((ch) => ch.id === characterId)?.label || 'Coach'} is thinking...
-                  </div>
-                )}
-
-                {/* Friendly Coach Speech Bubble */}
-                <div
-                  style={{
-                    padding: '10px 12px',
-                    borderRadius: 12,
-                    background: isDark ? '#1E293B' : '#F8FAFC',
-                    border: `1.5px solid ${c.border}`,
-                    fontSize: 13,
-                    lineHeight: 1.45,
-                  }}
-                  dangerouslySetInnerHTML={{ __html: coachBubble }}
-                />
-              </div>
-            </GameCard>
-
-            {/* Right Column: Learner Practice Stage */}
-            <GameCard
-              style={{
-                position: 'relative',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: 14,
-              }}
-            >
-              {/* Thinking / Analyzing Loading Screen Overlay */}
-              {isAnalyzing && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    zIndex: 35,
-                    borderRadius: 20,
-                    background: isDark
-                      ? 'rgba(15, 23, 42, 0.92)'
-                      : 'rgba(255, 255, 255, 0.94)',
-                    backdropFilter: 'blur(6px)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: 24,
-                    textAlign: 'center',
-                    gap: 12,
-                  }}
-                >
-                  <div
-                    style={{
-                      width: 72,
-                      height: 72,
-                      borderRadius: 999,
-                      background: 'rgba(248, 154, 28, 0.16)',
-                      border: '3px solid #F89A1C',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: 34,
-                      boxShadow: '0 0 24px rgba(248, 154, 28, 0.35)',
-                    }}
-                  >
-                    🤔
-                  </div>
-                  <div style={{ fontSize: 20, fontWeight: 900 }}>
-                    {CHARACTERS.find((ch) => ch.id === characterId)?.label || 'Coach'} is analyzing your voice...
-                  </div>
-                  <div style={{ fontSize: 13, color: c.muted, maxWidth: 380, lineHeight: 1.45 }}>
-                    Checking your sounds, word stress, and smooth word flow for{' '}
-                    <strong>“{referenceText}”</strong>
-                  </div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: 8,
-                      flexWrap: 'wrap',
-                      justifyContent: 'center',
-                      marginTop: 4,
-                    }}
-                  >
-                    <Pill tone="green">✓ Audio captured</Pill>
-                    <Pill tone="orange">⏳ Scoring sounds and stress...</Pill>
-                  </div>
-                </div>
-              )}
-
-              {/* Top Bar: Item Metadata + Prev/Next */}
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: 8,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <Pill tone={activeLibraryItem?.item_type === 'word' ? 'purple' : 'blue'}>
-                    {activeLibraryItem?.item_type === 'word' ? '🔤 Single Word' : '💬 Phrase'}
-                  </Pill>
-                  {activeLibraryItem?.category && (
-                    <Pill tone="gray">{activeLibraryItem.category}</Pill>
-                  )}
-                  {activeLibraryItem?.focus_phoneme && (
-                    <Pill tone="orange">🎯 Focus: {activeLibraryItem.focus_phoneme}</Pill>
-                  )}
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <ChunkyButton tone="soft" size="sm" onClick={() => stepDeckItem(-1)}>
-                    <ChevronLeft size={15} /> Prev
-                  </ChunkyButton>
-                  <ChunkyButton tone="soft" size="sm" onClick={() => stepDeckItem(1)}>
-                    Next <ChevronRight size={15} />
-                  </ChunkyButton>
-                </div>
-              </div>
-
-              {/* Editable Practice Input (or Quick Custom Sentence) */}
-              <div className="tv-input-speed-row">
-                <input
-                  type="text"
-                  value={referenceText}
-                  onChange={(e) => {
-                    setReferenceText(e.target.value);
-                    setAssessResult(null);
-                  }}
-                  placeholder="Type any word or sentence you want to practice..."
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    padding: '9px 12px',
-                    borderRadius: 12,
-                    border: `1.5px solid ${c.border}`,
-                    background: c.surface,
-                    color: c.text,
-                    fontSize: 14,
-                    fontWeight: 700,
-                  }}
-                />
-                <button
-                  type="button"
-                  className="tv-inline-only"
-                  onClick={() => setSpeechSpeed((s) => (s === 1.0 ? 0.75 : 1.0))}
-                  title="Toggle Normal (1.0x) vs Slow (0.75x) Coach Voice"
-                  style={{
-                    padding: '8px 12px',
-                    borderRadius: 12,
-                    border: `1.5px solid ${speechSpeed < 1 ? '#F89A1C' : c.border}`,
-                    background: speechSpeed < 1 ? 'rgba(248,154,28,0.16)' : c.surface,
-                    color: speechSpeed < 1 ? '#F89A1C' : c.text,
-                    fontWeight: 800,
-                    fontSize: 12,
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {speechSpeed === 1.0 ? '⚡ Normal' : '🐢 Slow'}
-                </button>
-              </div>
-
-              {/* Interactive Word & Syllable Tiles */}
-              <div
-                className="tv-word-tiles-stage"
-                style={{
-                  background: isDark ? '#0F172A' : '#F8FAFC',
-                  border: `1.5px solid ${c.border}`,
-                }}
-              >
-                {displayWords.map((w, idx) => {
-                  const isSel = selectedWordIdx === idx;
-                  const isSpk = speakingWordIdx === idx;
-                  const statusColor =
-                    w.status === 'correct'
-                      ? '#16A34A'
-                      : w.status === 'warning'
-                      ? '#D97706'
-                      : w.status === 'mispronounced' || w.status === 'omitted'
-                      ? '#DC2626'
-                      : isSel
-                      ? '#0D3B84'
-                      : c.border;
-
-                  const sylList = w.word_stress?.syllables || w.syllables || [];
-                  const linkAfter = assessResult?.connected_speech?.links?.[idx];
-
-                  return (
-                    <React.Fragment key={`${w.word}-${idx}`}>
-                      <div
-                        onClick={() => {
-                          setSelectedWordIdx(idx);
-                          animateWordVisemes(w, 420);
-                          if (!w.status) speakCoachPhrase(w.word);
-                        }}
-                        style={{
-                          padding: '10px 14px',
-                          borderRadius: 14,
-                          border: `2.5px solid ${isSpk ? '#F89A1C' : statusColor}`,
-                          background: isSpk
-                            ? 'rgba(248,154,28,0.18)'
-                            : isSel
-                            ? isDark
-                              ? '#1E293B'
-                              : '#FFFFFF'
-                            : c.card,
-                          boxShadow: isSel ? '0 4px 12px rgba(13,59,132,0.12)' : 'none',
-                          cursor: 'pointer',
-                          textAlign: 'center',
-                          transition: 'all 0.15s ease',
-                        }}
-                      >
-                        {typeof w.score === 'number' && (
-                          <div
-                            style={{
-                              fontSize: 11,
-                              fontWeight: 900,
-                              color: statusColor,
-                              marginBottom: 2,
-                            }}
-                          >
-                            {w.score}%
-                          </div>
-                        )}
-                        <div style={{ fontSize: 22, fontWeight: 900 }}>{w.word}</div>
-
-                        {/* Syllable Stress Breakdown Pills */}
-                        {sylList.length > 1 ? (
-                          <div
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'center',
-                              gap: 3,
-                              marginTop: 4,
-                              flexWrap: 'wrap',
-                            }}
-                          >
-                            {sylList.map((s, sIdx) => {
-                              const isPrimary = s.stress === 'primary';
-                              return (
-                                <span
-                                  key={sIdx}
-                                  style={{
-                                    fontSize: 11,
-                                    fontFamily: 'monospace',
-                                    padding: '1px 6px',
-                                    borderRadius: 6,
-                                    fontWeight: isPrimary ? 900 : 600,
-                                    background: isPrimary
-                                      ? 'rgba(139,92,246,0.22)'
-                                      : 'transparent',
-                                    color: isPrimary ? '#8B5CF6' : c.muted,
-                                    border: isPrimary
-                                      ? '1px solid rgba(139,92,246,0.5)'
-                                      : 'none',
-                                  }}
-                                >
-                                  {isPrimary ? 'ˈ' : ''}
-                                  {s.syllable_ipa}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <div
-                            style={{
-                              fontSize: 12,
-                              fontFamily: 'monospace',
-                              color: c.muted,
-                              marginTop: 3,
-                            }}
-                          >
-                            /{w.expected_ipa}/
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Connected Speech Link Indicator Between Words */}
-                      {linkAfter && (
-                        <div
-                          title={linkAfter.coaching_tip || linkAfter.tip || ''}
-                          style={{
-                            fontSize: 18,
-                            fontWeight: 900,
-                            color:
-                              linkAfter.status === 'smooth_link' || linkAfter.linked_smoothly
-                                ? '#16A34A'
-                                : '#D97706',
-                            padding: '0 2px',
-                            userSelect: 'none',
-                          }}
-                        >
-                          {linkAfter.status === 'smooth_link' || linkAfter.linked_smoothly
-                            ? '‿'
-                            : '⏸'}
-                        </div>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </div>
-
-              {/* Live Mic Level Bar during Recording */}
-              {isRecording && (
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '8px 12px',
-                    borderRadius: 12,
-                    background: 'rgba(220,38,38,0.1)',
-                    border: '1px solid rgba(220,38,38,0.35)',
-                  }}
-                >
-                  <span style={{ fontSize: 12, fontWeight: 800, color: '#DC2626' }}>
-                    🔴 Listening...
-                  </span>
-                  <div
-                    style={{
-                      flex: 1,
-                      height: 8,
-                      borderRadius: 99,
-                      background: isDark ? '#1E293B' : '#E2E8F0',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: `${liveMicLevel}%`,
-                        height: '100%',
-                        background: 'linear-gradient(90deg, #22C55E, #F89A1C)',
-                        transition: 'width 0.06s linear',
-                      }}
-                    />
-                  </div>
-                  <span style={{ fontSize: 11, color: c.muted }}>
-                    {autoStopVad ? 'Auto-stops when you finish' : 'Tap Stop when done'}
-                  </span>
-                </div>
-              )}
-
-              {errorMsg && (
-                <div
-                  style={{
-                    padding: '8px 12px',
-                    borderRadius: 10,
-                    background: 'rgba(220,38,38,0.12)',
-                    color: '#DC2626',
-                    fontSize: 13,
-                    fontWeight: 700,
-                  }}
-                >
-                  ⚠️ {errorMsg}
-                </div>
-              )}
-
-              {/* Primary Learner Action Buttons */}
-              <div className="tv-action-bar">
-                <ChunkyButton
-                  tone="soft"
-                  onClick={() => speakCoachPhrase()}
-                  disabled={isRecording || isAnalyzing}
-                >
-                  <Volume2 size={17} /> Listen
-                </ChunkyButton>
-
-                <div className="tv-speak-main-btn" style={{ display: 'flex' }}>
-                  {!isRecording ? (
-                    <ChunkyButton
-                      tone="orange"
-                      fullWidth
-                      onClick={startRecording}
-                      disabled={isAnalyzing}
-                    >
-                      <Mic size={17} /> {isAnalyzing ? 'Scoring...' : 'Speak'}
-                    </ChunkyButton>
-                  ) : (
-                    <ChunkyButton tone="red" fullWidth onClick={stopRecordingAndScore}>
-                      <Square size={17} /> Stop and score
-                    </ChunkyButton>
-                  )}
-                </div>
-
-                {/* On phones these three live in the "More" sheet; on larger screens they stay inline. */}
-                <div className="tv-inline-only" style={{ display: 'contents' }}>
-                <ChunkyButton
-                  tone="navy"
-                  onClick={startGuidedPractice}
-                  disabled={isRecording || isAnalyzing}
-                >
-                  <Sparkles size={16} /> Count me in (3-2-1)
-                </ChunkyButton>
-
-                {recordedAudioUrl && (
-                  <ChunkyButton
-                    tone="green"
-                    onClick={playMyVoice}
-                    disabled={isRecording || isPlayingMyVoice}
-                  >
-                    <Play size={16} /> {isPlayingMyVoice ? 'Playing...' : 'Hear My Voice'}
-                  </ChunkyButton>
-                )}
-
-                <label
-                  className="tv-upload-label"
-                  style={{ cursor: 'pointer', marginLeft: 'auto' }}
-                  title="Upload a WAV file"
-                >
-                  <input
-                    type="file"
-                    accept="audio/wav,audio/*"
-                    onChange={handleFileUpload}
-                    style={{ display: 'none' }}
-                  />
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 5,
-                      padding: '8px 12px',
-                      borderRadius: 10,
-                      border: `1.5px solid ${c.border}`,
-                      fontSize: 12,
-                      fontWeight: 700,
-                      color: c.muted,
-                    }}
-                  >
-                    <Upload size={14} /> Upload a recording
-                  </span>
-                </label>
-                </div>
-
-                <div className="tv-more-only">
-                  <ChunkyButton tone="soft" fullWidth onClick={() => setShowMoreModal(true)}>
-                    <SlidersHorizontal size={16} /> More
-                  </ChunkyButton>
-                </div>
-              </div>
-            </GameCard>
-          </div>
-
-          {/* C. Friendly Word, Mouth Placement & Connected Speech Breakdown */}
-          {currentInspectWord && (
-            <GameCard style={{ padding: '16px 18px' }}>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: 10,
-                  marginBottom: 14,
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 18, fontWeight: 900 }}>
-                    🔍 Sound & Mouth Guide for “{currentInspectWord.word}”
-                    {typeof currentInspectWord.score === 'number' && (
-                      <span style={{ marginLeft: 8, color: '#0D3B84' }}>
-                        ({currentInspectWord.score}%)
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: 12, color: c.muted }}>
-                    Tap any sound card below to see how your mouth and tongue should move
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <ChunkyButton
-                    tone="soft"
-                    size="sm"
-                    onClick={() => speakCoachPhrase(currentInspectWord.word)}
-                  >
-                    <Volume2 size={14} /> Hear coach say “{currentInspectWord.word}”
-                  </ChunkyButton>
-                  {recordedAudioUrl && typeof currentInspectWord.start_ms === 'number' && (
-                    <ChunkyButton
-                      tone="green"
-                      size="sm"
-                      onClick={() => playSelectedWordSlice(currentInspectWord, selectedWordIdx)}
-                    >
-                      <Play size={14} /> Hear My “{currentInspectWord.word}”
-                    </ChunkyButton>
-                  )}
-                </div>
-              </div>
-
-              {/* 1. Multi-Syllable Word Stress Rhythm Bar (if 2+ syllables) */}
-              {currentInspectWord.word_stress &&
-                currentInspectWord.word_stress.syllable_count > 1 && (
-                  <div
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: 14,
-                      background: isDark ? 'rgba(139,92,246,0.12)' : '#F5F3FF',
-                      border: '1.5px solid rgba(139,92,246,0.35)',
-                      marginBottom: 14,
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: 8,
-                        marginBottom: 8,
-                      }}
-                    >
-                      <span style={{ fontWeight: 900, fontSize: 13, color: '#7C3AED' }}>
-                        🎵 Which part to press ({currentInspectWord.word_stress.syllable_count}{' '}
-                        syllables)
-                      </span>
-                      <Pill
-                        tone={currentInspectWord.word_stress.stress_correct ? 'green' : 'orange'}
-                      >
-                        {currentInspectWord.word_stress.stress_correct
-                          ? '✅ Natural stress'
-                          : '💡 Press a different part'}
-                      </Pill>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-                      {currentInspectWord.word_stress.syllables.map((s, idx) => {
-                        const isPrimary = s.stress === 'primary';
-                        return (
-                          <div
-                            key={idx}
-                            style={{
-                              padding: '6px 12px',
-                              borderRadius: 10,
-                              border: isPrimary
-                                ? '2px solid #7C3AED'
-                                : `1px solid ${c.border}`,
-                              background: isPrimary
-                                ? 'rgba(139,92,246,0.2)'
-                                : c.surface,
-                              fontWeight: isPrimary ? 900 : 600,
-                              fontSize: 13,
-                            }}
-                          >
-                            /{isPrimary ? 'ˈ' : ''}
-                            {s.syllable_ipa}/ ·{' '}
-                            <span style={{ fontSize: 11, color: c.muted }}>
-                              {isPrimary ? 'Stressed' : 'Relaxed'}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <div style={{ fontSize: 12, color: c.text }}>
-                      {currentInspectWord.word_stress.coaching_tip ||
-                        currentInspectWord.word_stress.tip ||
-                        'Make the stressed syllable slightly longer and higher in pitch.'}
-                    </div>
-                  </div>
-                )}
-
-              {/* 2. Sound-by-Sound Cards with Plain-English Articulatory Diff */}
-              <div
-                className="tv-phoneme-grid"
-                style={{
-                  marginBottom: assessResult?.connected_speech ? 14 : 0,
-                }}
-              >
-                {(currentInspectWord.phonemes || []).map((p, pIdx) => {
-                  const isStr = typeof p === 'string';
-                  const expectedSym = isStr ? p : p.expected || '';
-                  const heardSym = isStr ? p : p.heard || '∅';
-                  const score = isStr ? null : p.gop_score;
-                  const hasErr = !isStr && p.error !== null;
-                  const guide = FRIENDLY_PHONEME_GUIDES[expectedSym];
-                  const diffTip = !isStr ? p.articulatory_diff : null;
-
-                  return (
-                    <div
-                      key={pIdx}
-                      onClick={() => setAvatarViseme(ipaToViseme(expectedSym))}
-                      style={{
-                        padding: '10px 12px',
-                        borderRadius: 12,
-                        border: `1.5px solid ${
-                          score === null
-                            ? c.border
-                            : !hasErr
-                            ? 'rgba(22,163,74,0.45)'
-                            : 'rgba(220,38,38,0.55)'
-                        }`,
-                        background:
-                          score === null
-                            ? c.surface
-                            : !hasErr
-                            ? isDark
-                              ? 'rgba(22,163,74,0.1)'
-                              : '#F0FDF4'
-                            : isDark
-                            ? 'rgba(220,38,38,0.12)'
-                            : '#FEF2F2',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {guide && (
-                        <div style={{ fontSize: 12, fontWeight: 800, color: '#0D3B84', marginBottom: 3 }}>
-                          {guide.name} (as in “{guide.example}”)
-                        </div>
-                      )}
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          marginBottom: 4,
-                        }}
-                      >
-                        <span style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700, opacity: 0.8 }}>
-                          /{expectedSym}/ {hasErr ? `→ /${heardSym}/` : ''}
-                        </span>
-                        {score !== null && (
-                          <span
-                            style={{
-                              fontSize: 12,
-                              fontWeight: 900,
-                              color: !hasErr ? '#16A34A' : '#DC2626',
-                            }}
-                          >
-                            {!hasErr ? `✅ ${score}%` : `⚠️ ${score}%`}
-                          </span>
-                        )}
-                      </div>
-
-                      <div style={{ fontSize: 12, color: c.text, lineHeight: 1.4 }}>
-                        {diffTip || guide?.howTo || 'Tap to see the mouth shape.'}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* 3. Connected Speech Summary (for Multi-Word Phrases) */}
-              {assessResult?.connected_speech &&
-                (assessResult.connected_speech.links || []).length > 0 && (
-                  <div
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: 14,
-                      background: isDark ? 'rgba(14,165,233,0.1)' : '#F0F9FF',
-                      border: '1.5px solid rgba(14,165,233,0.35)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: 8,
-                        marginBottom: 6,
-                      }}
-                    >
-                      <span style={{ fontWeight: 900, fontSize: 13, color: '#0284C7' }}>
-                        🌊 Word flow (
-                        {assessResult.connected_speech.linking_score}%)
-                      </span>
-                      <Pill tone="blue">
-                        Voice melody:{' '}
-                        {INTONATION_LABELS[assessResult.connected_speech.intonation_type] ||
-                          assessResult.connected_speech.intonation_type.replace('_', ' ')}
-                      </Pill>
-                    </div>
-                    <div style={{ fontSize: 12, marginBottom: 8 }}>
-                      {assessResult.connected_speech.summary_tip}
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      {assessResult.connected_speech.links.map((lnk, idx) => {
-                        const smooth =
-                          lnk.status === 'smooth_link' || Boolean(lnk.linked_smoothly);
-                        return (
-                          <div
-                            key={idx}
-                            style={{
-                              padding: '6px 10px',
-                              borderRadius: 10,
-                              background: c.surface,
-                              border: `1px solid ${smooth ? '#16A34A' : '#D97706'}`,
-                              fontSize: 12,
-                            }}
-                          >
-                            <strong>
-                              {lnk.from_word} {smooth ? '‿' : '⏸'} {lnk.to_word}
-                            </strong>{' '}
-                            <span style={{ color: c.muted }}>
-                              ({smooth ? 'Smooth link' : `${lnk.gap_ms}ms pause`})
-                            </span>
-                            {(lnk.coaching_tip || lnk.tip) && (
-                              <div style={{ fontSize: 11, color: c.muted, marginTop: 2 }}>
-                                {lnk.coaching_tip || lnk.tip}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-            </GameCard>
-          )}
-        </>
-      )}
+          <PracticeJourney
+            isDark={isDark}
+            c={c}
+            journeyStep={journeyStep}
+            setJourneyStep={setJourneyStep}
+            hideWords={hideWords}
+            setHideWords={setHideWords}
+            showSoundDetails={showSoundDetails}
+            setShowSoundDetails={setShowSoundDetails}
+            hasListened={hasListened}
+            tourIndex={tourIndex}
+            onAdvanceTour={handleAdvanceTour}
+            onSkipTour={finishTour}
+            onStartTour={handleStartTour}
+            characterId={characterId}
+            setCharacterId={setCharacterId}
+            characters={CHARACTERS}
+            mouthViseme={mouthViseme}
+            coachBubble={coachBubble}
+            avatarHostRef={avatarHostRef}
+            isAnalyzing={isAnalyzing}
+            isRecording={isRecording}
+            isPlayingMyVoice={isPlayingMyVoice}
+            recordedAudioUrl={recordedAudioUrl}
+            liveMicLevel={liveMicLevel}
+            countdownValue={countdownValue}
+            autoStopVad={autoStopVad}
+            selectedLang={selectedLang}
+            onSelectLanguage={(newLang) => {
+              setSelectedLang(newLang);
+              const first = libraryItems.find((i) => i.language === newLang);
+              if (first) {
+                setActiveItemId(first.id);
+                setReferenceText(first.text);
+                setAssessResult(null);
+                setHasListened(false);
+              }
+            }}
+            filterType={filterType}
+            setFilterType={setFilterType}
+            filterDifficulty={filterDifficulty}
+            setFilterDifficulty={setFilterDifficulty}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            filteredItems={filteredItems}
+            activeItemId={activeItemId}
+            activeLibraryItem={activeLibraryItem}
+            referenceText={referenceText}
+            onChangeCustomText={(txt) => {
+              setReferenceText(txt);
+              setAssessResult(null);
+              setHasListened(false);
+            }}
+            speechSpeed={speechSpeed}
+            setSpeechSpeed={setSpeechSpeed}
+            displayWords={displayWords}
+            currentInspectWord={currentInspectWord}
+            selectedWordIdx={selectedWordIdx}
+            setSelectedWordIdx={setSelectedWordIdx}
+            speakingWordIdx={speakingWordIdx}
+            assessResult={assessResult}
+            errorMsg={errorMsg}
+            selectLibraryItemForPractice={selectLibraryItemForPractice}
+            stepDeckItem={stepDeckItem}
+            openCreateModal={openCreateModal}
+            speakCoachPhrase={speakCoachPhrase}
+            startRecording={startRecording}
+            stopRecordingAndScore={stopRecordingAndScore}
+            startGuidedPractice={startGuidedPractice}
+            playMyVoice={playMyVoice}
+            playSelectedWordSlice={playSelectedWordSlice}
+            handleFileUpload={handleFileUpload}
+            animateWordVisemes={animateWordVisemes}
+            setAvatarViseme={setAvatarViseme}
+            friendlyVisemeLabel={friendlyVisemeLabel}
+            starsForScore={starsForScore}
+            intonationLabels={INTONATION_LABELS}
+          />
+        )}
 
       {/* =====================================================================
           TAB 1B: LIVE STT & FREE-SPEECH PRONUNCIATION COACH (faster-whisper-small)

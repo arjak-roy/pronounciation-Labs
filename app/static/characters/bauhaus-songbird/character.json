@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0",
+  "id": "bauhaus-songbird",
+  "name": "Bauhaus Songbird",
+  "canvas": {
+    "width": 1024,
+    "height": 1024
+  },
+  "defaultState": {
+    "activity": "idle",
+    "expression": "neutral",
+    "gaze": "forward"
+  },
+  "files": {
+    "rig": "rig.json",
+    "expressions": "expressions.json",
+    "animations": "animations.json",
+    "states": "states.json"
+  },
+  "capabilities": {
+    "activities": [
+      "idle",
+      "nod",
+      "celebrate"
+    ],
+    "expressions": [
+      "neutral",
+      "happy",
+      "listening",
+      "viseme_neutral",
+      "viseme_mbp",
+      "viseme_fv",
+      "viseme_th",
+      "viseme_sh",
+      "viseme_o",
+      "viseme_wide",
+      "viseme_eh",
+      "viseme_open"
+    ],
+    "gestures": [
+      "nod",
+      "celebrate"
+    ],
+    "gaze": [
+      "forward",
+      "left",
+      "right",
+      "up",
+      "down"
+    ]
+  }
+}

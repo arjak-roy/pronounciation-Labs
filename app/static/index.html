@@ -1019,11 +1019,11 @@
         <aside class="avatar-card">
           <div class="avatar-header">
             <select id="characterSelect" class="avatar-picker" onchange="switchAvatarCharacter(this.value)">
-              <option value="girl-3d" selected>👩 Coach Maya</option>
-              <option value="boy-3d">👦 Coach Leo</option>
-              <option value="kawaii-demo">✨ Kawaii Coach</option>
-              <option value="new-girl">👩‍🏫 Coach Aria</option>
-              <option value="nano-banana">🍌 Nano Banana</option>
+              <option value="speech-bubble-sprite" selected>💬 Speech-Bubble Sprite</option>
+              <option value="geometric-fox">🦊 Geometric Fox</option>
+              <option value="bauhaus-songbird">🐦 Bauhaus Songbird</option>
+              <option value="yellow-duck">🦆 Yellow Duck</option>
+              <option value="simple-cat">🐱 Simple Cat</option>
             </select>
             <span class="viseme-tag" id="visemeBadge">Mouth: neutral</span>
           </div>
@@ -1301,7 +1301,7 @@
       );
     }
 
-    async function initAvatarCoach(characterId = "girl-3d") {
+    async function initAvatarCoach(characterId = "speech-bubble-sprite") {
       if (!window.AvatarCoachEngine) return;
       const host = document.getElementById("avatarCanvasHost");
       if (!host) return;
@@ -2543,7 +2543,7 @@
     renderQuestDeck();
     checkHealth();
     fetchPhonemizePreview();
-    initAvatarCoach("girl-3d");
+    initAvatarCoach("speech-bubble-sprite");
   </script>
 </body>
 </html>

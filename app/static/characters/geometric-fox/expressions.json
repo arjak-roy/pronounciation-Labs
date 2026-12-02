@@ -1,0 +1,131 @@
+{
+  "schemaVersion": "1.0",
+  "expressions": {
+    "neutral": {
+      "duration": 250,
+      "nodes": {},
+      "sprites": {}
+    },
+    "happy": {
+      "duration": 250,
+      "nodes": {
+        "leftEar": {
+          "rotation": -0.14
+        },
+        "leftEye": {
+          "scaleY": 0.82
+        },
+        "leftEyebrow": {
+          "y": -6,
+          "rotation": -0.1
+        },
+        "rightEar": {
+          "rotation": 0.14
+        },
+        "rightEye": {
+          "scaleY": 0.82
+        },
+        "rightEyebrow": {
+          "y": -6,
+          "rotation": 0.1
+        }
+      },
+      "sprites": {
+        "mouth": "assets/mouth-smile.svg"
+      }
+    },
+    "listening": {
+      "duration": 250,
+      "nodes": {
+        "leftEar": {
+          "y": -6,
+          "rotation": 0.16
+        },
+        "leftEye": {
+          "scaleX": 1.08,
+          "scaleY": 1.1
+        },
+        "leftEyebrow": {
+          "y": -8
+        },
+        "rightEar": {
+          "y": -6,
+          "rotation": -0.16
+        },
+        "rightEye": {
+          "scaleX": 1.08,
+          "scaleY": 1.1
+        },
+        "rightEyebrow": {
+          "y": -6
+        }
+      },
+      "sprites": {
+        "mouth": "assets/mouth-oh.svg"
+      }
+    },
+    "viseme_neutral": {
+      "duration": 80,
+      "nodes": {},
+      "sprites": {
+        "mouth": "assets/mouth-neutral.svg"
+      }
+    },
+    "viseme_mbp": {
+      "duration": 80,
+      "nodes": {},
+      "sprites": {
+        "mouth": "assets/mouth-mbp.svg"
+      }
+    },
+    "viseme_fv": {
+      "duration": 80,
+      "nodes": {},
+      "sprites": {
+        "mouth": "assets/mouth-fv.svg"
+      }
+    },
+    "viseme_th": {
+      "duration": 80,
+      "nodes": {},
+      "sprites": {
+        "mouth": "assets/mouth-th.svg"
+      }
+    },
+    "viseme_sh": {
+      "duration": 80,
+      "nodes": {},
+      "sprites": {
+        "mouth": "assets/mouth-sh.svg"
+      }
+    },
+    "viseme_o": {
+      "duration": 80,
+      "nodes": {},
+      "sprites": {
+        "mouth": "assets/mouth-o.svg"
+      }
+    },
+    "viseme_wide": {
+      "duration": 80,
+      "nodes": {},
+      "sprites": {
+        "mouth": "assets/mouth-wide.svg"
+      }
+    },
+    "viseme_eh": {
+      "duration": 80,
+      "nodes": {},
+      "sprites": {
+        "mouth": "assets/mouth-eh.svg"
+      }
+    },
+    "viseme_open": {
+      "duration": 80,
+      "nodes": {},
+      "sprites": {
+        "mouth": "assets/mouth-open.svg"
+      }
+    }
+  }
+}

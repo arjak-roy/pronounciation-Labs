@@ -1,0 +1,269 @@
+{
+  "schemaVersion": "1.0",
+  "nodes": [
+    {
+      "id": "body",
+      "parent": "root",
+      "asset": "assets/body.svg",
+      "position": {
+        "x": 512,
+        "y": 480
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "zIndex": 10,
+      "limits": {
+        "x": [
+          -30,
+          30
+        ],
+        "y": [
+          -30,
+          30
+        ],
+        "rotation": [
+          -0.25,
+          0.25
+        ]
+      },
+      "scale": {
+        "x": 2.1,
+        "y": 2.1
+      }
+    },
+    {
+      "id": "tail",
+      "parent": "body",
+      "asset": "assets/tail.svg",
+      "position": {
+        "x": -54,
+        "y": 86
+      },
+      "pivot": {
+        "x": 0.7,
+        "y": 0.15
+      },
+      "zIndex": 8,
+      "limits": {
+        "x": [
+          -10,
+          10
+        ],
+        "y": [
+          -10,
+          10
+        ],
+        "rotation": [
+          -0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "id": "leftHand",
+      "parent": "body",
+      "asset": "assets/leftHand.svg",
+      "position": {
+        "x": -142,
+        "y": 22
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "zIndex": 14,
+      "limits": {
+        "x": [
+          -25,
+          25
+        ],
+        "y": [
+          -35,
+          35
+        ],
+        "rotation": [
+          -0.6,
+          0.6
+        ]
+      }
+    },
+    {
+      "id": "rightHand",
+      "parent": "body",
+      "asset": "assets/leftHand.svg",
+      "position": {
+        "x": 142,
+        "y": 22
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "zIndex": 14,
+      "limits": {
+        "x": [
+          -25,
+          25
+        ],
+        "y": [
+          -35,
+          35
+        ],
+        "rotation": [
+          -0.6,
+          0.6
+        ]
+      }
+    },
+    {
+      "id": "leftEye",
+      "parent": "body",
+      "asset": "assets/leftEye.svg",
+      "position": {
+        "x": -42,
+        "y": -10
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "zIndex": 16,
+      "limits": {
+        "x": [
+          -10,
+          10
+        ],
+        "y": [
+          -8,
+          8
+        ],
+        "rotation": [
+          -0.3,
+          0.3
+        ]
+      },
+      "scale": {
+        "x": 1.08,
+        "y": 1.08
+      }
+    },
+    {
+      "id": "rightEye",
+      "parent": "body",
+      "asset": "assets/leftEye.svg",
+      "position": {
+        "x": 42,
+        "y": -10
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "zIndex": 16,
+      "limits": {
+        "x": [
+          -10,
+          10
+        ],
+        "y": [
+          -8,
+          8
+        ],
+        "rotation": [
+          -0.3,
+          0.3
+        ]
+      },
+      "scale": {
+        "x": 1.08,
+        "y": 1.08
+      }
+    },
+    {
+      "id": "leftEyebrow",
+      "parent": "body",
+      "asset": "assets/leftEyebrow.svg",
+      "position": {
+        "x": -42,
+        "y": -44
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "zIndex": 18,
+      "limits": {
+        "x": [
+          -8,
+          8
+        ],
+        "y": [
+          -14,
+          14
+        ],
+        "rotation": [
+          -0.4,
+          0.4
+        ]
+      }
+    },
+    {
+      "id": "rightEyebrow",
+      "parent": "body",
+      "asset": "assets/rightEyebrow.svg",
+      "position": {
+        "x": 42,
+        "y": -44
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "zIndex": 18,
+      "limits": {
+        "x": [
+          -8,
+          8
+        ],
+        "y": [
+          -14,
+          14
+        ],
+        "rotation": [
+          -0.4,
+          0.4
+        ]
+      }
+    },
+    {
+      "id": "mouth",
+      "parent": "body",
+      "asset": "assets/mouth.svg",
+      "position": {
+        "x": 0,
+        "y": 28
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "zIndex": 16,
+      "limits": {
+        "x": [
+          -8,
+          8
+        ],
+        "y": [
+          -8,
+          8
+        ],
+        "rotation": [
+          -0.2,
+          0.2
+        ]
+      }
+    }
+  ]
+}

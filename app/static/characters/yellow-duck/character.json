@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "1.0",
+  "id": "yellow-duck",
+  "name": "Yellow Duck",
+  "canvas": {
+    "width": 1024,
+    "height": 1024
+  },
+  "defaultState": {
+    "activity": "idle",
+    "expression": "neutral",
+    "gaze": "forward"
+  },
+  "files": {
+    "rig": "rig.json",
+    "expressions": "expressions.json",
+    "animations": "animations.json",
+    "states": "states.json"
+  },
+  "capabilities": {
+    "activities": [
+      "idle",
+      "flap",
+      "wave",
+      "waddle",
+      "nod",
+      "quack",
+      "jump",
+      "laugh",
+      "dance",
+      "shake-head",
+      "shrug"
+    ],
+    "expressions": [
+      "neutral",
+      "happy",
+      "sad",
+      "surprised",
+      "excited",
+      "angry",
+      "wink",
+      "sleepy",
+      "shy"
+    ],
+    "gestures": [
+      "nod",
+      "flap",
+      "wave",
+      "waddle",
+      "quack",
+      "jump",
+      "laugh",
+      "dance",
+      "shake-head",
+      "shrug"
+    ],
+    "gaze": [
+      "forward",
+      "left",
+      "right",
+      "up",
+      "down"
+    ]
+  }
+}

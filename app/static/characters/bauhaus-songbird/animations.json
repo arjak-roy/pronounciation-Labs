@@ -1,0 +1,254 @@
+{
+  "schemaVersion": "1.0",
+  "animations": {
+    "idle": {
+      "duration": 2400,
+      "tracks": [
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1200,
+              "value": -8
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 2400,
+              "value": 0
+            }
+          ],
+          "target": "body.y"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1200,
+              "value": 0.1
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 2400,
+              "value": 0
+            }
+          ],
+          "target": "tuft.rotation"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1200,
+              "value": 0.08
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 2400,
+              "value": 0
+            }
+          ],
+          "target": "leftWing.rotation"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1200,
+              "value": -0.08
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 2400,
+              "value": 0
+            }
+          ],
+          "target": "rightWing.rotation"
+        }
+      ]
+    },
+    "nod": {
+      "duration": 850,
+      "tracks": [
+        {
+          "keyframes": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 210,
+              "value": 14
+            },
+            {
+              "time": 425,
+              "value": -3
+            },
+            {
+              "time": 640,
+              "value": 11
+            },
+            {
+              "time": 850,
+              "value": 0
+            }
+          ],
+          "target": "body.y"
+        },
+        {
+          "keyframes": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 210,
+              "value": 0.18
+            },
+            {
+              "time": 425,
+              "value": -0.08
+            },
+            {
+              "time": 640,
+              "value": 0.14
+            },
+            {
+              "time": 850,
+              "value": 0
+            }
+          ],
+          "target": "tuft.rotation"
+        }
+      ]
+    },
+    "celebrate": {
+      "duration": 1200,
+      "tracks": [
+        {
+          "keyframes": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 240,
+              "value": -24
+            },
+            {
+              "time": 480,
+              "value": 4
+            },
+            {
+              "time": 760,
+              "value": -20
+            },
+            {
+              "time": 1200,
+              "value": 0
+            }
+          ],
+          "target": "body.y"
+        },
+        {
+          "keyframes": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 200,
+              "value": 0.45
+            },
+            {
+              "time": 400,
+              "value": -0.1
+            },
+            {
+              "time": 650,
+              "value": 0.45
+            },
+            {
+              "time": 900,
+              "value": -0.1
+            },
+            {
+              "time": 1200,
+              "value": 0
+            }
+          ],
+          "target": "leftWing.rotation"
+        },
+        {
+          "keyframes": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 200,
+              "value": -0.45
+            },
+            {
+              "time": 400,
+              "value": 0.1
+            },
+            {
+              "time": 650,
+              "value": -0.45
+            },
+            {
+              "time": 900,
+              "value": 0.1
+            },
+            {
+              "time": 1200,
+              "value": 0
+            }
+          ],
+          "target": "rightWing.rotation"
+        },
+        {
+          "keyframes": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 240,
+              "value": -0.25
+            },
+            {
+              "time": 600,
+              "value": 0.25
+            },
+            {
+              "time": 1200,
+              "value": 0
+            }
+          ],
+          "target": "tuft.rotation"
+        }
+      ]
+    }
+  }
+}

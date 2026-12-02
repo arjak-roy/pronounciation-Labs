@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1.0",
+  "states": {
+    "activities": {
+      "idle": {
+        "animations": [
+          "idle"
+        ]
+      },
+      "flap": {
+        "animations": [
+          "flap"
+        ]
+      },
+      "wave": {
+        "animations": [
+          "wave"
+        ]
+      },
+      "waddle": {
+        "animations": [
+          "waddle"
+        ]
+      },
+      "nod": {
+        "animations": [
+          "nod"
+        ]
+      },
+      "quack": {
+        "animations": [
+          "quack"
+        ]
+      },
+      "jump": {
+        "animations": [
+          "jump"
+        ]
+      },
+      "laugh": {
+        "animations": [
+          "laugh"
+        ]
+      },
+      "dance": {
+        "animations": [
+          "dance"
+        ]
+      },
+      "shake-head": {
+        "animations": [
+          "shake-head"
+        ]
+      },
+      "shrug": {
+        "animations": [
+          "shrug"
+        ]
+      }
+    }
+  }
+}

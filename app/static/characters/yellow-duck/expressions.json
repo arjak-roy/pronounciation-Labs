@@ -1,0 +1,253 @@
+{
+  "schemaVersion": "1.0",
+  "expressions": {
+    "neutral": {
+      "duration": 300,
+      "nodes": {},
+      "sprites": {
+        "mouth": "assets/mouth-neutral.svg"
+      }
+    },
+    "happy": {
+      "duration": 260,
+      "nodes": {
+        "leftArm": {
+          "rotation": 0.25
+        },
+        "leftCheek": {
+          "scaleX": 1.2,
+          "scaleY": 1.2
+        },
+        "leftEyebrow": {
+          "rotation": -0.08,
+          "y": -106
+        },
+        "leftEyelid": {
+          "scaleY": 0.78
+        },
+        "mouth": {
+          "scaleX": 1.06,
+          "y": -2
+        },
+        "rightArm": {
+          "rotation": -0.25
+        },
+        "rightCheek": {
+          "scaleX": 1.2,
+          "scaleY": 1.2
+        },
+        "rightEyebrow": {
+          "rotation": 0.08,
+          "y": -106
+        },
+        "rightEyelid": {
+          "scaleY": 0.78
+        },
+        "tail": {
+          "rotation": 0.25
+        }
+      }
+    },
+    "sad": {
+      "duration": 350,
+      "nodes": {
+        "leftEyebrow": {
+          "y": 10,
+          "rotation": 0.15
+        },
+        "rightEyebrow": {
+          "y": 10,
+          "rotation": -0.15
+        }
+      },
+      "sprites": {
+        "mouth": "assets/mouth-sad.svg"
+      }
+    },
+    "surprised": {
+      "duration": 220,
+      "nodes": {
+        "hair": {
+          "rotation": 0.22
+        },
+        "leftArm": {
+          "rotation": 0.65
+        },
+        "leftEye": {
+          "scaleX": 1.12,
+          "scaleY": 1.12
+        },
+        "leftEyebrow": {
+          "rotation": -0.15,
+          "y": -12
+        },
+        "lowerBeak": {
+          "scaleY": 1.25,
+          "y": 12
+        },
+        "rightArm": {
+          "rotation": -0.65
+        },
+        "rightEye": {
+          "scaleX": 1.12,
+          "scaleY": 1.12
+        },
+        "rightEyebrow": {
+          "rotation": 0.15,
+          "y": -12
+        }
+      }
+    },
+    "excited": {
+      "duration": 250,
+      "nodes": {
+        "leftArm": {
+          "rotation": 0.45
+        },
+        "leftEyebrow": {
+          "rotation": -0.12,
+          "y": -108
+        },
+        "mouth": {
+          "scaleX": 1.08,
+          "scaleY": 1.15
+        },
+        "rightArm": {
+          "rotation": -0.45
+        },
+        "rightEyebrow": {
+          "rotation": 0.12,
+          "y": -108
+        }
+      }
+    },
+    "angry": {
+      "duration": 260,
+      "nodes": {
+        "leftArm": {
+          "rotation": -0.35
+        },
+        "leftCheek": {
+          "scaleX": 1.15,
+          "scaleY": 1.15
+        },
+        "leftEyebrow": {
+          "rotation": 0.32,
+          "y": -90
+        },
+        "leftEyelid": {
+          "scaleY": 0.35
+        },
+        "mouth": {
+          "scaleX": 0.94,
+          "y": 2
+        },
+        "rightArm": {
+          "rotation": 0.35
+        },
+        "rightCheek": {
+          "scaleX": 1.15,
+          "scaleY": 1.15
+        },
+        "rightEyebrow": {
+          "rotation": -0.32,
+          "y": -90
+        },
+        "rightEyelid": {
+          "scaleY": 0.35
+        }
+      }
+    },
+    "wink": {
+      "duration": 240,
+      "nodes": {
+        "leftEyebrow": {
+          "rotation": -0.1,
+          "y": -107
+        },
+        "leftEyelid": {
+          "scaleY": 0.04
+        },
+        "mouth": {
+          "rotation": -0.08,
+          "y": -1
+        },
+        "rightArm": {
+          "rotation": -0.55
+        },
+        "rightEyebrow": {
+          "rotation": 0.12,
+          "y": -94
+        },
+        "rightEyelid": {
+          "scaleY": 1
+        }
+      }
+    },
+    "sleepy": {
+      "duration": 400,
+      "nodes": {
+        "hair": {
+          "rotation": -0.18
+        },
+        "leftArm": {
+          "rotation": -0.15
+        },
+        "leftEyebrow": {
+          "rotation": -0.12,
+          "y": 6
+        },
+        "leftEyelid": {
+          "scaleY": 0.62
+        },
+        "lowerBeak": {
+          "scaleY": 0.95,
+          "y": 5
+        },
+        "rightArm": {
+          "rotation": 0.15
+        },
+        "rightEyebrow": {
+          "rotation": 0.12,
+          "y": 6
+        },
+        "rightEyelid": {
+          "scaleY": 0.62
+        }
+      }
+    },
+    "shy": {
+      "duration": 300,
+      "nodes": {
+        "leftArm": {
+          "rotation": -0.28
+        },
+        "leftCheek": {
+          "scaleX": 1.35,
+          "scaleY": 1.35
+        },
+        "leftEyebrow": {
+          "rotation": -0.15,
+          "y": -96
+        },
+        "leftEyelid": {
+          "scaleY": 0.3
+        },
+        "rightArm": {
+          "rotation": 0.28
+        },
+        "rightCheek": {
+          "scaleX": 1.35,
+          "scaleY": 1.35
+        },
+        "rightEyebrow": {
+          "rotation": 0.15,
+          "y": -96
+        },
+        "rightEyelid": {
+          "scaleY": 0.3
+        }
+      }
+    }
+  }
+}

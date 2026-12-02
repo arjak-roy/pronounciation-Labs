@@ -1,0 +1,255 @@
+{
+  "schemaVersion": "1.0",
+  "animations": {
+    "idle": {
+      "duration": 2600,
+      "tracks": [
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1300,
+              "value": -6
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 2600,
+              "value": 0
+            }
+          ],
+          "target": "body.y"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 900,
+              "value": -0.08
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1400,
+              "value": 0.04
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 2600,
+              "value": 0
+            }
+          ],
+          "target": "leftEar.rotation"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1300,
+              "value": 0.07
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 2600,
+              "value": 0
+            }
+          ],
+          "target": "rightEar.rotation"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 1
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1300,
+              "value": 1.03
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 2600,
+              "value": 1
+            }
+          ],
+          "target": "torso.scaleY"
+        }
+      ]
+    },
+    "nod": {
+      "duration": 900,
+      "tracks": [
+        {
+          "keyframes": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 220,
+              "value": 13
+            },
+            {
+              "time": 450,
+              "value": -3
+            },
+            {
+              "time": 680,
+              "value": 11
+            },
+            {
+              "time": 900,
+              "value": 0
+            }
+          ],
+          "target": "body.y"
+        },
+        {
+          "keyframes": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 220,
+              "value": 0.15
+            },
+            {
+              "time": 450,
+              "value": -0.06
+            },
+            {
+              "time": 680,
+              "value": 0.12
+            },
+            {
+              "time": 900,
+              "value": 0
+            }
+          ],
+          "target": "leftEar.rotation"
+        },
+        {
+          "keyframes": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 220,
+              "value": -0.15
+            },
+            {
+              "time": 450,
+              "value": 0.06
+            },
+            {
+              "time": 680,
+              "value": -0.12
+            },
+            {
+              "time": 900,
+              "value": 0
+            }
+          ],
+          "target": "rightEar.rotation"
+        }
+      ]
+    },
+    "celebrate": {
+      "duration": 1200,
+      "tracks": [
+        {
+          "keyframes": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 240,
+              "value": -20
+            },
+            {
+              "time": 480,
+              "value": 4
+            },
+            {
+              "time": 760,
+              "value": -16
+            },
+            {
+              "time": 1200,
+              "value": 0
+            }
+          ],
+          "target": "body.y"
+        },
+        {
+          "keyframes": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 240,
+              "value": -0.28
+            },
+            {
+              "time": 480,
+              "value": 0.12
+            },
+            {
+              "time": 760,
+              "value": -0.26
+            },
+            {
+              "time": 1200,
+              "value": 0
+            }
+          ],
+          "target": "leftEar.rotation"
+        },
+        {
+          "keyframes": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 240,
+              "value": 0.28
+            },
+            {
+              "time": 480,
+              "value": -0.12
+            },
+            {
+              "time": 760,
+              "value": 0.26
+            },
+            {
+              "time": 1200,
+              "value": 0
+            }
+          ],
+          "target": "rightEar.rotation"
+        }
+      ]
+    }
+  }
+}

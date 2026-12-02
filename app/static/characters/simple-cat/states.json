@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0",
+  "states": {
+    "activities": {
+      "idle": {
+        "animations": [
+          "idle"
+        ]
+      },
+      "tail-wag": {
+        "animations": [
+          "tail-wag"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "schemaVersion": "1.0",
+  "animations": {
+    "idle": {
+      "duration": 2400,
+      "tracks": [
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 600,
+              "value": 0.28
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1800,
+              "value": -0.24
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 2400,
+              "value": 0
+            }
+          ],
+          "target": "tail.rotation"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 1
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1200,
+              "value": 1.025
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 2400,
+              "value": 1
+            }
+          ],
+          "target": "body.scaleY"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1200,
+              "value": 0.035
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 2400,
+              "value": 0
+            }
+          ],
+          "target": "head.rotation"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 900,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1050,
+              "value": -0.12
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1200,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 2400,
+              "value": 0
+            }
+          ],
+          "target": "rightEar.rotation"
+        }
+      ]
+    },
+    "tail-wag": {
+      "duration": 1200,
+      "tracks": [
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 200,
+              "value": 0.45
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 500,
+              "value": -0.4
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 800,
+              "value": 0.42
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1000,
+              "value": -0.32
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1200,
+              "value": 0
+            }
+          ],
+          "target": "tail.rotation"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 300,
+              "value": -0.12
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 900,
+              "value": -0.12
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1200,
+              "value": 0
+            }
+          ],
+          "target": "leftEar.rotation"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOutSine",
+              "time": 0,
+              "value": 0
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 300,
+              "value": 0.12
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 900,
+              "value": 0.12
+            },
+            {
+              "easing": "easeInOutSine",
+              "time": 1200,
+              "value": 0
+            }
+          ],
+          "target": "rightEar.rotation"
+        }
+      ]
+    }
+  }
+}
